@@ -26,7 +26,7 @@ quick-scripts/
 在线运行 Linux 交互式索引：
 
 ```bash
-curl -fsSL https://library.stargrptech.com/scripts/linux/index.sh -o /tmp/startool.sh && sudo bash /tmp/startool.sh
+curl -fsSL https://raw.githubusercontent.com/FishNoNoNo/quick-scripts/main/linux/index.sh -o /tmp/startool.sh && sudo bash /tmp/startool.sh
 ```
 
 或克隆本仓库后运行：
@@ -96,7 +96,7 @@ sudo bash linux/docker.sh
 远程执行示例：
 
 ```bash
-curl -fsSL https://library.stargrptech.com/scripts/linux/docker.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/FishNoNoNo/quick-scripts/main/linux/docker.sh | sudo bash
 ```
 
 ## Windows 平台
@@ -113,9 +113,9 @@ curl -fsSL https://library.stargrptech.com/scripts/linux/docker.sh | sudo bash
 - 主程序及部分脚本会写入 systemd 服务、`/etc/profile.d/` 等目录，请保留 root 权限操作。
 - 建议先在测试环境验证，生产环境使用前做好快照和备份。
 
-## 在线地址
+## 在线地址（GitHub Raw）
 
-- Linux 脚本索引：<https://library.stargrptech.com/scripts/linux/index.sh>
+- Linux 脚本索引：<https://raw.githubusercontent.com/FishNoNoNo/quick-scripts/main/linux/index.sh>
 - GitHub 仓库：<https://github.com/FishNoNoNo/quick-scripts>
 
 ## License
