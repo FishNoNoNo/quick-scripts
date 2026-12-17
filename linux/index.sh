@@ -12,16 +12,18 @@ if [[ -n "${BASH_SOURCE[0]}" ]]; then
 fi
 if [[ -n "$SCRIPT_DIR" && -f "$SCRIPT_DIR/common.sh" ]]; then
     source "$SCRIPT_DIR/common.sh"
+elif [[ -n "$SCRIPT_DIR" && -f "$SCRIPT_DIR/../common.sh" ]]; then
+    source "$SCRIPT_DIR/../common.sh"
 elif command -v curl &>/dev/null; then
-    source <(curl -fsSL "https://library.stargrptech.com/scripts/common.sh")
+    source <(curl -fsSL "https://library.stargrptech.com/scripts/linux/common.sh")
 elif command -v wget &>/dev/null; then
-    source <(wget -qO- "https://library.stargrptech.com/scripts/common.sh")
+    source <(wget -qO- "https://library.stargrptech.com/scripts/linux/common.sh")
 else
     echo "错误: 未找到 curl 或 wget，且本地缺少 common.sh" >&2
     exit 1
 fi
 
-BASE_URL="https://library.stargrptech.com/scripts"
+BASE_URL="https://library.stargrptech.com/scripts/linux"
 
 # 脚本列表：显示名称|脚本文件名
 SCRIPTS=(
@@ -47,6 +49,37 @@ SCRIPTS=(
     "时区/时间同步|timezone.sh"
 )
 
+# ==================== 检测 CPU 架构 ====================
+detect_arch() {
+    case "$(uname -m)" in
+        x86_64|amd64)
+            echo "amd64"
+            ;;
+        aarch64|arm64)
+            echo "arm64"
+            ;;
+        armv7l|armv7)
+            echo "armv7"
+            ;;
+        *)
+            echo ""
+            ;;
+    esac
+}
+
+# ==================== 下载远程脚本 ====================
+download_script() {
+    local url="$1"
+    local dest="$2"
+    if command -v curl &>/dev/null; then
+        curl -fsSL "$url" -o "$dest" 2>/dev/null
+    elif command -v wget &>/dev/null; then
+        wget -qO "$dest" "$url" 2>/dev/null
+    else
+        return 1
+    fi
+}
+
 # ==================== 显示菜单 ====================
 show_menu() {
     clear 2>/dev/null || true
@@ -54,6 +87,10 @@ show_menu() {
     echo -e "${GREEN}   杭州星群科技有限公司${NC}"
     echo -e "${GREEN}   Ubuntu 24.04 环境配置脚本${NC}"
     echo "=========================================="
+    echo ""
+    local arch
+    arch="$(detect_arch)"
+    echo "当前架构: ${arch:-unknown}"
     echo ""
     echo "请选择要执行的脚本："
     local i=1
@@ -70,31 +107,32 @@ show_menu() {
 # ==================== 执行指定脚本 ====================
 run_script() {
     local file="$1"
-    local script_file="$file"
+    local script_file=""
     local temp_file=""
+    local arch
+    arch="$(detect_arch)"
     
-    # 优先执行本地同目录脚本，否则从远程下载
-    if [[ -n "$SCRIPT_DIR" && -f "$SCRIPT_DIR/$file" ]]; then
+    # 1. 本地优先：当前架构专属脚本 -> 通用脚本
+    if [[ -n "$SCRIPT_DIR" && -n "$arch" && -f "$SCRIPT_DIR/$arch/$file" ]]; then
+        script_file="$SCRIPT_DIR/$arch/$file"
+        print_info "执行本地架构脚本 ($arch): $script_file"
+    elif [[ -n "$SCRIPT_DIR" && -f "$SCRIPT_DIR/$file" ]]; then
         script_file="$SCRIPT_DIR/$file"
         print_info "执行本地脚本: $script_file"
     else
+        # 2. 远程：当前架构专属脚本 -> 通用脚本
         temp_file="$(mktemp)"
-        print_info "下载并执行远程脚本: ${BASE_URL}/${file}"
-        if command -v curl &>/dev/null; then
-            curl -fsSL "${BASE_URL}/${file}" -o "$temp_file"
-        elif command -v wget &>/dev/null; then
-            wget -qO "$temp_file" "${BASE_URL}/${file}"
+        if [[ -n "$arch" ]] && download_script "${BASE_URL}/${arch}/${file}" "$temp_file"; then
+            script_file="$temp_file"
+            print_info "下载并执行架构脚本 ($arch): ${BASE_URL}/${arch}/${file}"
+        elif download_script "${BASE_URL}/${file}" "$temp_file"; then
+            script_file="$temp_file"
+            print_info "下载并执行远程脚本: ${BASE_URL}/${file}"
         else
-            print_error "未找到 curl 或 wget，无法下载脚本"
-            rm -f "$temp_file"
-            return 1
-        fi
-        if [ $? -ne 0 ] || [ ! -s "$temp_file" ]; then
             print_error "脚本下载失败: ${BASE_URL}/${file}"
             rm -f "$temp_file"
             return 1
         fi
-        script_file="$temp_file"
     fi
     
     bash "$script_file"

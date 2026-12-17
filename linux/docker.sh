@@ -12,10 +12,12 @@ if [[ -n "${BASH_SOURCE[0]}" ]]; then
 fi
 if [[ -n "$SCRIPT_DIR" && -f "$SCRIPT_DIR/common.sh" ]]; then
     source "$SCRIPT_DIR/common.sh"
+elif [[ -n "$SCRIPT_DIR" && -f "$SCRIPT_DIR/../common.sh" ]]; then
+    source "$SCRIPT_DIR/../common.sh"
 elif command -v curl &>/dev/null; then
-    source <(curl -fsSL "https://library.stargrptech.com/scripts/common.sh")
+    source <(curl -fsSL "https://library.stargrptech.com/scripts/linux/common.sh")
 elif command -v wget &>/dev/null; then
-    source <(wget -qO- "https://library.stargrptech.com/scripts/common.sh")
+    source <(wget -qO- "https://library.stargrptech.com/scripts/linux/common.sh")
 else
     echo "错误: 未找到 curl 或 wget，且本地缺少 common.sh" >&2
     exit 1
@@ -31,7 +33,7 @@ install_docker() {
         return 0
     fi
     
-    curl -fsSL https://library.stargrptech.com/scripts/docker.sh | bash -s docker --mirror Aliyun
+    curl -fsSL https://get.docker.com | bash -s docker --mirror Aliyun
     check_command "Docker 安装失败"
 
     print_info "更新 apt 源缓存..."
